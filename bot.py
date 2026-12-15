@@ -1,65 +1,81 @@
 import os
-from telegram import Update
-from telegram.ext import (
-    ApplicationBuilder,
-    ApplicationBuilder,
-    ChatMemberHandler,
-    CommandHandler,
-    ContextTypes,
-    MessageHandler,
-    filters,
-)
-from telegram.constants import ChatMemberStatus
+import telebot
+
+# Token'ı Render Environment Variables kısmından veya doğrudan buradan alabilirsiniz
+TOKEN = os.environ.get("BOT_TOKEN", "BURAYA_BOT_TOKENINIZI_YAZIN")
+bot = telebot.TeleBot(TOKEN)
 
 
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Merhaba! Bot aktif ve sohbete hazır.")
+# 1. Gruba yeni üye katıldığında "Hoş geldin" deme
+@bot.message_handler(content_types=["new_chat_members"])
+def hos_geldin(message):
+  for yeni_uye in message.new_chat_members:
+    # Eğer katılan kişi botun kendisi değilse mesaj at
+    if yeni_uye.id != bot.get_me().id:
+      isim = yeni_uye.first_name
+      bot.reply_to(message, f"Hoş geldin {isim}! Kurallara uymayı unutma. 👋")
 
 
-async def is_admin(user_id, chat_id, context: ContextTypes.DEFAULT_TYPE):
-    try:
-        chat_member = await context.bot.get_chat_member(chat_id, user_id)
-        return chat_member.status in [
-            ChatMemberStatus.ADMINISTRATOR,
-            ChatMemberStatus.OWNER,
-        ]
-    except Exception:
-        return False
+# 2. /ban komutu ile gruptan atma
+@bot.message_handler(commands=["ban"])
+def uye_banla(message):
+  # Sadece gruplarda çalışsın
+  if message.chat.type not in ["group", "supergroup"]:
+    bot.reply_to(message, "Bu komut sadece gruplarda kullanılabilir.")
+    return
 
+  # Komutu yazan kişi yönetici mi kontrol et
+  komut_yazan = bot.get_chat_member(message.chat.id, message.from_user.id)
+  if komut_yazan.status not in ["administrator", "creator"]:
+    bot.reply_to(message, "Bu komutu sadece grup yöneticileri kullanabilir!")
+    return
 
-async def welcome_member(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    result = update.chat_member
-    if result.new_chat_member.status in [
-        ChatMemberStatus.MEMBER,
-        ChatMemberStatus.ADMINISTRATOR,
-    ] and result.old_chat_member.status not in [
-        ChatMemberStatus.MEMBER,
-        ChatMemberStatus.ADMINISTRATOR,
-    ]:
-        new_user = result.new_chat_member.user
-        await context.bot.send_message(
-            chat_id=update.effective_chat.id,
-            text=f"Hoş geldin {new_user.full_name}!",
-        )
+  # Hedef kullanıcıyı belirleme (Mesajı yanıtlayarak veya @kullaniciadi yazarak)
+  hedef_id = None
+  hedef_isim = "Kullanıcı"
 
+  # Yöntem A: Atılacak kişinin mesajını yanıtlayıp /ban yazıldıysa (En garantisi)
+  if message.reply_to_message:
+    hedef_id = message.reply_to_message.from_user.id
+    hedef_isim = message.reply_to_message.from_user.first_name
 
-async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    text = update.message.text
-    if not text:
-        return
-    await update.message.reply_text(f"Mesajını aldım: {text}")
+  # Yöntem B: /ban @kullaniciadi veya /ban 123456789 şeklinde yazıldıysa
+  else:
+    parcalar = message.text.split()
+    if len(parcalar) < 2:
+      bot.reply_to(
+          message,
+          "Kullanım: Atılacak kişinin mesajını yanıtlayıp `/ban` yazın veya"
+          " `/ban @kullaniciadi` şeklinde belirtin.",
+          parse_mode="Markdown",
+      )
+      return
 
+    hedef_arguman = parcalar[1]
+    if hedef_arguman.isdigit():
+      hedef_id = int(hedef_arguman)
+    else:
+      bot.reply_to(
+          message,
+          "Telegram kuralları gereği kullanıcı adıyla doğrudan ban atmak için"
+          " **kişinin bir mesajını yanıtlayarak `/ban` yazmalısınız.**",
+          parse_mode="Markdown",
+      )
+      return
 
-
-    app = ApplicationBuilder().token("9149163048:AAGxvcxGoXypl47NSQ7_FGv4wqQZ-Ja6fSc").build()
-
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(
-        ChatMemberHandler(welcome_member, ChatMemberHandler.CHAT_MEMBER)
+  # Banlama işlemini gerçekleştir
+  try:
+    bot.ban_chat_member(message.chat.id, hedef_id)
+    bot.reply_to(message, f"🚫 {hedef_isim} gruptan yasaklandı.")
+  except Exception as e:
+    bot.reply_to(
+        message,
+        "Kullanıcı atılamadı. Botun grupta **Yönetici (Admin)** olduğundan ve"
+        " **Üye Yasaklama** yetkisi bulunduğundan emin olun.",
     )
-    app.add_handler(
-        MessageHandler(filters.TEXT & (~filters.COMMAND), handle_message)
-    )
 
-    app.run_polling()
-    
+
+# Botu başlatma bloğu
+if __name__ == "__main__":
+  print("Bot aktif edildi ve çalışıyor...")
+  bot.infinity_polling()
