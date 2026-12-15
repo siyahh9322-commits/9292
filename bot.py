@@ -51,6 +51,3 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
     app.add_handler(CommandHandler("start", start))
-    app.add_handler(
-        
-        
