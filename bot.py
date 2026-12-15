@@ -50,7 +50,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(f"Mesajını aldım: {text}")
 
 
-if name == "main":
+if _name_ == '_main_':
     app = ApplicationBuilder().token("BURAYA_TOKEN_YAZIN").build()
 
     app.add_handler(CommandHandler("start", start))
