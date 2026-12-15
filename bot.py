@@ -3,7 +3,7 @@ import threading
 from flask import Flask
 import telebot
 
-TOKEN = "9149163048:AAGxvcxGoXypl47NSQ7_FGv4wqQZ-Ja6fSc"
+TOKEN = "9149163048:AAGwLKAN1ogXL9QxMVN8Z5p69ayIF9bxzRs"
 bot = telebot.TeleBot(TOKEN)
 app = Flask(__name__)
 
