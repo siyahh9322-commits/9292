@@ -2,7 +2,7 @@ import os
 import telebot
 
 # Token'ı Render Environment Variables kısmından veya doğrudan buradan alabilirsiniz
-TOKEN = os.environ.get("BOT_TOKEN", "BURAYA_BOT_TOKENINIZI_YAZIN")
+TOKEN = os.environ.get("BOT_TOKEN", "9149163048:AAGxvcxGoXypl47NSQ7_FGv4wqQZ-Ja6fSc")
 bot = telebot.TeleBot(TOKEN)
 
 
