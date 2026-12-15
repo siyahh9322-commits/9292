@@ -1,16 +1,31 @@
 import os
+import threading
+from flask import Flask
 import telebot
 
-# Token'ı Render Environment Variables kısmından veya doğrudan buradan alabilirsiniz
-TOKEN = os.environ.get("BOT_TOKEN", "9149163048:AAGxvcxGoXypl47NSQ7_FGv4wqQZ-Ja6fSc")
+TOKEN = os.environ.get(
+    "BOT_TOKEN", "9149163048:AAGxvcxGoXypl47NSQ7_FGv4wqQZ-Ja6fSc"
+)
 bot = telebot.TeleBot(TOKEN)
+
+# Render'ın port taramasını geçmek için sahte web sunucusu
+app = Flask(__name__)
+
+
+@app.route("/")
+def ana_sayfa():
+  return "Bot aktif ve çalışıyor!"
+
+
+def web_sunucusunu_baslat():
+  port = int(os.environ.get("PORT", 10000))
+  app.run(host="0.0.0.0", port=port)
 
 
 # 1. Gruba yeni üye katıldığında "Hoş geldin" deme
 @bot.message_handler(content_types=["new_chat_members"])
 def hos_geldin(message):
   for yeni_uye in message.new_chat_members:
-    # Eğer katılan kişi botun kendisi değilse mesaj at
     if yeni_uye.id != bot.get_me().id:
       isim = yeni_uye.first_name
       bot.reply_to(message, f"Hoş geldin {isim}! Kurallara uymayı unutma. 👋")
@@ -19,34 +34,28 @@ def hos_geldin(message):
 # 2. /ban komutu ile gruptan atma
 @bot.message_handler(commands=["ban"])
 def uye_banla(message):
-  # Sadece gruplarda çalışsın
   if message.chat.type not in ["group", "supergroup"]:
     bot.reply_to(message, "Bu komut sadece gruplarda kullanılabilir.")
     return
 
-  # Komutu yazan kişi yönetici mi kontrol et
   komut_yazan = bot.get_chat_member(message.chat.id, message.from_user.id)
   if komut_yazan.status not in ["administrator", "creator"]:
     bot.reply_to(message, "Bu komutu sadece grup yöneticileri kullanabilir!")
     return
 
-  # Hedef kullanıcıyı belirleme (Mesajı yanıtlayarak veya @kullaniciadi yazarak)
   hedef_id = None
   hedef_isim = "Kullanıcı"
 
-  # Yöntem A: Atılacak kişinin mesajını yanıtlayıp /ban yazıldıysa (En garantisi)
   if message.reply_to_message:
     hedef_id = message.reply_to_message.from_user.id
     hedef_isim = message.reply_to_message.from_user.first_name
-
-  # Yöntem B: /ban @kullaniciadi veya /ban 123456789 şeklinde yazıldıysa
   else:
     parcalar = message.text.split()
     if len(parcalar) < 2:
       bot.reply_to(
           message,
           "Kullanım: Atılacak kişinin mesajını yanıtlayıp `/ban` yazın veya"
-          " `/ban @kullaniciadi` şeklinde belirtin.",
+          " `/ban 123456789` (ID) girin.",
           parse_mode="Markdown",
       )
       return
@@ -57,17 +66,16 @@ def uye_banla(message):
     else:
       bot.reply_to(
           message,
-          "Telegram kuralları gereği kullanıcı adıyla doğrudan ban atmak için"
-          " **kişinin bir mesajını yanıtlayarak `/ban` yazmalısınız.**",
+          "Kullanıcıyı banlamak için **kişinin bir mesajını yanıtlayarak"
+          " `/ban` yazmalısınız.**",
           parse_mode="Markdown",
       )
       return
 
-  # Banlama işlemini gerçekleştir
   try:
     bot.ban_chat_member(message.chat.id, hedef_id)
     bot.reply_to(message, f"🚫 {hedef_isim} gruptan yasaklandı.")
-  except Exception as e:
+  except Exception:
     bot.reply_to(
         message,
         "Kullanıcı atılamadı. Botun grupta **Yönetici (Admin)** olduğundan ve"
@@ -75,7 +83,7 @@ def uye_banla(message):
     )
 
 
-# Botu başlatma bloğu
 if __name__ == "__main__":
-  print("Bot aktif edildi ve çalışıyor...")
+  threading.Thread(target=web_sunucusunu_baslat, daemon=True).start()
+  print("Bot ve web sunucusu başlatıldı...")
   bot.infinity_polling()
