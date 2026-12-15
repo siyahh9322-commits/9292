@@ -48,9 +48,3 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not text:
         return
     await update.message.reply_text(f"Mesajını aldım: {text}")
-
-
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(
-        ChatMemberHandler(welcome_member, ChatMemberHandler.CHAT_MEMBER)
-        MessageHandler(filters.TEXT & (~filters.COMMAND), handle_message)
