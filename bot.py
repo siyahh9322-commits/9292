@@ -50,4 +50,15 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(f"Mesajını aldım: {text}")
 
 
+if name == "main":
+    app = ApplicationBuilder().token("9149163048:AAGxvcxGoXypl47NSQ7_FGv4wqQZ-Ja6fSc").build()
+
     app.add_handler(CommandHandler("start", start))
+    app.add_handler(
+        ChatMemberHandler(welcome_member, ChatMemberHandler.CHAT_MEMBER)
+    )
+    app.add_handler(
+        MessageHandler(filters.TEXT & (~filters.COMMAND), handle_message)
+    )
+
+    app.run_polling()
