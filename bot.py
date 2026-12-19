@@ -73,33 +73,4 @@ if __name__ == "__main__":
   port = int(os.environ.get("PORT", 10000))
   app.run(host="0.0.0.0", port=port)
 
-# 3. /sil komutu ile mesaj silme
-@bot.message_handler(commands=["sil"])
-def mesaj_sil(message):
-  if message.chat.type not in ["group", "supergroup"]:
-    return
 
-  # Komutu yazan kişi yönetici mi kontrol et
-  komut_yazan = bot.get_chat_member(message.chat.id, message.from_user.id)
-  if komut_yazan.status not in ["administrator", "creator"]:
-    bot.reply_to(message, "Bu komutu sadece yöneticiler kullanabilir!")
-    return
-
-  # Yanıtlanan bir mesaj var mı kontrol et
-  if not message.reply_to_message:
-    bot.reply_to(
-        message, "Silmek istediğiniz mesajı yanıtlayıp `/sil` yazın.", parse_mode="Markdown"
-    )
-    return
-
-  try:
-    # Önce yanıtlanan mesajı sil
-    bot.delete_message(message.chat.id, message.reply_to_message.message_id)
-    # Ardından yöneticinin yazdığı "/sil" komutunu da sil (sohbet temiz kalsın)
-    bot.delete_message(message.chat.id, message.message_id)
-  except Exception:
-    bot.reply_to(
-        message,
-        "Mesaj silinemedi. Botun grupta **Mesajları Sil (Delete Messages)** yetkisi olduğundan emin olun.",
-        parse_mode="Markdown",
-    )
